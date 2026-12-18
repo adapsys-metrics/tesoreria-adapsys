@@ -19,6 +19,7 @@ export type Naturaleza = "ingreso" | "inversion" | "operativo";
 export type EstadoMovimiento = "proyectado" | "pagado" | "conciliado";
 export type DocTipo = "exento" | "afecta" | "honorario";
 export type AccionAuditoria = "crear" | "modificar" | "anular";
+export type Rol = "editor" | "revisor";
 
 export type Database = {
   public: {
@@ -155,8 +156,28 @@ export type Database = {
         Relationships: [];
       };
       usuarios_autorizados: {
-        Row: { email: string; nombre: string; activo: boolean; creado_en: string };
-        Insert: { email: string; nombre: string; activo?: boolean; creado_en?: string };
+        // `rol` y `vistas` las agregó 0022. Olvidarlas acá no se ve como un tipo de
+        // menos: PostgREST tipa el .select() columna por columna y una que no está
+        // declarada vuelve `never`, así que el error aparece lejos, en quien lee la
+        // fila. Es el mismo caso que Relationships, arriba.
+        Row: {
+          email: string;
+          nombre: string;
+          activo: boolean;
+          rol: Rol;
+          /** null es **todas** las vistas: es como quedaron las filas anteriores a
+           *  la columna (lib/vistas.ts). */
+          vistas: string[] | null;
+          creado_en: string;
+        };
+        Insert: {
+          email: string;
+          nombre: string;
+          activo?: boolean;
+          rol?: Rol;
+          vistas?: string[] | null;
+          creado_en?: string;
+        };
         Update: Partial<Database["public"]["Tables"]["usuarios_autorizados"]["Insert"]>;
         Relationships: [];
       };

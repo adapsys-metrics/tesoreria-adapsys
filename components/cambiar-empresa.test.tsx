@@ -16,7 +16,10 @@ import { Cuentas } from "@/components/chrome/Cuentas";
 
 prepararEntorno();
 
-const filas = () => document.querySelectorAll('tr[data-fila="movimiento"]');
+// Tipadas como fila y no como Element suelto: `within()` pide un HTMLElement, y
+// sin el genérico el error sale recién en quien las usa.
+const filas = () =>
+  document.querySelectorAll<HTMLTableRowElement>('tr[data-fila="movimiento"]');
 
 describe("En la cartera por cobrar", () => {
   const enCartera = () => {

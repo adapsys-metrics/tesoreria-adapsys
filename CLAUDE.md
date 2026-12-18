@@ -708,6 +708,12 @@ not exists` no lo agrega cuando la columna ya estaba y quedaría sin validación
 `supabase/esquema.test.ts` corre las últimas dos veces seguidas. Ya pasó dos veces que
 una migración reventara a mitad de camino en producción.
 
+**Una columna nueva se agrega en dos lugares: la migración y `types/database.types.ts`.**
+Ese archivo está escrito a mano —espeja el esquema— y lo lee el cliente de Supabase para
+tipar los `.select()` columna por columna. Una columna que existe en la base y no está
+declarada ahí no da "falta un campo": da `never`, y el error aparece lejos, en quien lee
+la fila. Fue lo que dejó dos despliegues en rojo cuando 0022 agregó `rol` y `vistas`.
+
 ### Escribir a la base espera
 
 Movimientos, catálogo y maestros se persisten **con 700 ms de espera** desde el último
@@ -781,6 +787,23 @@ suite igual reportándose en verde**. Si un archivo vuelve a crecer hasta ahí, 
 
 Ojo con eso al leer el resumen de vitest: `Tests 406 passed (408)` no es verde — dos no se
 ejecutaron. El número entre paréntesis es el que importa.
+
+**`npm run typecheck` es lo que decide si Vercel compila.** No es un paso opcional previo al
+build: `next build` corre el mismo `tsc` sobre todo lo que incluye `tsconfig.json`, y eso
+incluye los `.test.tsx`. Un error de tipos en un test —no en la app— deja el despliegue en
+rojo igual.
+
+En esta máquina no hay `node` en el PATH, pero VSCode trae el suyo y sirve para correr
+cualquier cosa que sea JavaScript puro:
+
+```sh
+ELECTRON_RUN_AS_NODE=1 "/Applications/Visual Studio Code.app/Contents/MacOS/Code" \
+  node_modules/typescript/bin/tsc --noEmit
+```
+
+`tsc` corre así. `vitest` y `next build` **no**: cargan binarios nativos (rollup, SWC) y
+Electron rechaza los que no llevan su firma. Para esos dos sigue haciendo falta un Node de
+verdad instalado.
 
 ---
 
