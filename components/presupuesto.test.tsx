@@ -9,7 +9,7 @@ import { ProveedorTesoreria } from "@/components/estado/ProveedorTesoreria";
 import { Presupuesto } from "@/components/presupuesto/Presupuesto";
 import { Categorias } from "@/components/categorias/Categorias";
 import { Flujo } from "@/components/flujo/Flujo";
-import { GRUPOS, CATEGORIAS } from "@/lib/catalogo";
+import { GRUPOS, CATEGORIAS, SUBCATEGORIAS } from "@/lib/catalogo";
 
 prepararEntorno();
 
@@ -45,11 +45,19 @@ describe("Presupuesto anual", () => {
     montar(<Presupuesto />);
     generar();
 
-    const naturalezaDe = new Map(CATEGORIAS.map((s) => [s.nombre, s.naturaleza]));
+    // La tabla abre en árbol, así que además de las categorías hay filas de
+    // subcategoría. La naturaleza vive en la categoría (§4.2), de ahí la sacan.
+    const naturalezaDe = new Map(CATEGORIAS.map((c) => [c.nombre, c.naturaleza]));
+    const porId = new Map(CATEGORIAS.map((c) => [c.id, c.naturaleza]));
+    for (const s of SUBCATEGORIAS) naturalezaDe.set(s.nombre, porId.get(s.categoria_id)!);
+
     const conPresupuesto = screen
       .getAllByLabelText(/^Presupuesto de /)
       .filter((i) => (i as HTMLInputElement).value !== "")
-      .map((i) => (i.getAttribute("aria-label") ?? "").replace("Presupuesto de ", ""));
+      .map((i) => (i.getAttribute("aria-label") ?? "").replace("Presupuesto de ", ""))
+      // "Sin subcategoría" es el resto de su categoría: por el nombre no se sabe de
+      // cuál cuelga, y esa categoría ya se revisa en su propia fila.
+      .filter((n) => n !== "Sin subcategoría");
 
     expect(conPresupuesto.length).toBeGreaterThan(0);
     expect(conPresupuesto.filter((n) => naturalezaDe.get(n) !== "operativo")).toEqual([]);
@@ -165,11 +173,13 @@ describe("Presupuesto anual", () => {
 
 
 describe("Las subcategorías en el presupuesto", () => {
-  // "Sistemas Analítica avanzada, IA y R" es la única categoría del ejemplo con
+  // "Sistemas Analítica avanzada, IA y Relac." es la única categoría del ejemplo con
   // tercer nivel: el estado de cuenta de la tarjeta trae Zapier clasificado en
   // "Automatización y metrics" y el resto en la categoría a secas. Es además la
   // línea donde apareció el descuadre que dio origen a todo esto.
-  const CATEGORIA = "Sistemas Analítica avanzada, IA y R";
+  // El nombre va completo: `getByText` compara exacto y el catálogo lo abrevia
+  // "Relac.", no "R".
+  const CATEGORIA = "Sistemas Analítica avanzada, IA y Relac.";
   const SUB = "Automatización y metrics";
 
   const conPresupuesto = () => {
@@ -342,7 +352,9 @@ describe("Lo que no se presupuesta", () => {
     fireEvent.change(screen.getByLabelText("Buscar en el catálogo"), {
       target: { value: "Arriendo oficina" },
     });
-    const marca = screen.getByTitle("Entra al control presupuestario");
+    // Por el texto y no solo por el title: el grupo que la contiene aparece en la
+    // misma búsqueda y su interruptor lleva el mismo title ("en control").
+    const marca = screen.getByRole("button", { name: "presupuesta" });
     fireEvent.click(marca);
     expect(screen.getByTitle(/Fuera del control presupuestario/)).toBeDefined();
   });
@@ -388,7 +400,11 @@ describe("Proyectar el año", () => {
     fireEvent.change(cuadro.getByPlaceholderText("Buscar categoría"), {
       target: { value: busqueda },
     });
-    fireEvent.mouseDown(cuadro.getAllByRole("option")[0]!);
+    // Acotado a la lista del selector: los <option> del <select> "Paga desde"
+    // también tienen rol "option" y van primero en el documento, así que sin esto
+    // el click caía en "— elegí la cuenta —" y la línea quedaba sin clasificar.
+    const lista = within(cuadro.getByRole("listbox", { name: "Categorías encontradas" }));
+    fireEvent.mouseDown(lista.getAllByRole("option")[0]!);
     fireEvent.change(cuadro.getByLabelText(`Monto de la línea ${n}`), {
       target: { value: String(monto) },
     });
@@ -494,8 +510,11 @@ describe("Proyectar el año", () => {
     // y además el ISO es el formato de la base y no el de pantalla (§8).
     const cuadro = abrir();
     fireEvent.click(cuadro.getByText("Lo que pagué el año pasado"));
-    expect(cuadro.getByText(/octubre 2025/)).toBeDefined();
-    expect(cuadro.queryByText(/2025-10-01/)).toBeNull();
+    // Sin fijar el mes: la ventana son los últimos doce meses y se corre sola con
+    // los datos de ejemplo. Lo que se prueba es el formato, no la fecha.
+    const texto = screen.getByRole("dialog", { name: "Proyectar 2027" }).textContent ?? "";
+    expect(texto).toMatch(/De [a-záéíóúñ]+ \d{4} a [a-záéíóúñ]+ \d{4}/);
+    expect(texto).not.toMatch(/\d{4}-\d{2}-\d{2}/);
   });
 
   it("una categoría de la consulta se abre y muestra sus proveedores", () => {

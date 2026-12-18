@@ -618,13 +618,15 @@ export function Presupuesto() {
               </td>
               <Numeros
                 total={totalGeneral}
+                // `f.clave` y no `f.categoria_id`: la clave lleva la subcategoría
+                // (`categoría>subcategoría`) y es con la que compara `lineasDe`.
+                // Con el id pelado, toda línea clasificada a una subcategoría se
+                // caía del detalle y el panel sumaba menos que la celda.
                 abrir={() =>
                   abrir(
                     "Total gastos",
                     new Set(
-                      secciones.flatMap((s) =>
-                        s.grupos.flatMap((c) => c.filas.map((f) => f.categoria_id))
-                      )
+                      secciones.flatMap((s) => s.grupos.flatMap((c) => c.filas.map((f) => f.clave)))
                     )
                   )
                 }
@@ -862,7 +864,8 @@ function SeccionFilas({
           abrir={() =>
             abrir(
               seccion.titulo,
-              new Set(seccion.grupos.flatMap((c) => c.filas.map((f) => f.categoria_id)))
+              // Ver "Total gastos": la clave, no el id de la categoría.
+              new Set(seccion.grupos.flatMap((c) => c.filas.map((f) => f.clave)))
             )
           }
         />
