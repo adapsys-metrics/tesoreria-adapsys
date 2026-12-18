@@ -366,7 +366,9 @@ const PROYECTADO: Movimiento[] = [
 const CONTROL: Movimiento[] = [
   crear(fecha(ANIO, 7, 8), "adap", "Lucía Colunga", "B203 Honorarios Perú julio", "cc-peru", -392, { cuenta_id: "p1", estado: "conciliado", ...usd() }),
   crear(fecha(ANIO, 8, 13), "adap", "Veronica Vargas", "B90 Honorarios agosto", "cc-peru", 528.43, { cuenta_id: "p1", estado: "conciliado", ...usd() }),
-  crear(fecha(ANIO, 8, 26), "adap", "Adapsys Perú", "Licencias GSuite", "cc-peru", 950.41, { cuenta_id: "p1", estado: "conciliado", ...usd() }),
+  // Antes de HOY, como las otras dos: nacen conciliadas porque ya ocurrieron allá,
+  // y una conciliada con fecha futura se contradice sola (§4.1).
+  crear(fecha(ANIO, 8, 18), "adap", "Adapsys Perú", "Licencias GSuite", "cc-peru", 950.41, { cuenta_id: "p1", estado: "conciliado", ...usd() }),
 ];
 
 export const MOVIMIENTOS_EJEMPLO: Movimiento[] = [...HISTORICO, ...PROYECTADO, ...CONTROL];

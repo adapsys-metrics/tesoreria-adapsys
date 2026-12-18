@@ -104,7 +104,9 @@ describe("Vista de entrada", () => {
     // "conciliado" no probaría nada — la pastilla no se dibuja cuando todos los
     // movimientos del registro comparten estado.
     const cuerpo = within(document.querySelector("tbody")!);
-    const filas = document.querySelectorAll("tbody tr").length;
+    // Las filas de movimiento y no todos los <tr>: el cuerpo lleva además las
+    // separadoras ("FUTURO"), que no son movimientos y no ofrecen la acción.
+    const filas = document.querySelectorAll('tr[data-fila="movimiento"]').length;
     expect(cuerpo.getAllByText("Marcar pagado")).toHaveLength(filas);
   });
 });
@@ -172,7 +174,7 @@ describe("Entrar a una cuenta desde el sidebar", () => {
     conSidebar();
     fireEvent.click(screen.getByTitle("Ver egresos proyectados en CLP"));
     expect(screen.getByText(/Viendo solo/)).toBeDefined();
-    const filas = document.querySelectorAll("tbody tr").length;
+    const filas = document.querySelectorAll('tr[data-fila="movimiento"]').length;
     expect(filas).toBeGreaterThan(0);
     const cuerpo = within(document.querySelector("tbody")!);
     expect(cuerpo.getAllByText("Marcar pagado")).toHaveLength(filas);
@@ -196,7 +198,9 @@ describe("Entrar a una cuenta desde el sidebar", () => {
     // nombre cambiaba el filtro global.
     const lateral = within(document.querySelector("aside")!);
     expect(lateral.getByText("CLA ADAPTACIÓN PESOS")).toBeDefined();
-    expect(lateral.getByText("CLA CONSULTORES PESOS")).toBeDefined();
+    // `getAll` para la abierta: su nombre sale dos veces en la barra, en su fila
+    // y en el aviso de qué registro se está mirando.
+    expect(lateral.getAllByText("CLA CONSULTORES PESOS").length).toBeGreaterThan(0);
   });
 
   it("el encabezado toma el nombre del registro abierto y su saldo", () => {

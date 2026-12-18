@@ -82,9 +82,9 @@ const contar = async (tabla: string): Promise<number> => {
 describe("migraciones y seed", () => {
   it("carga el catálogo real completo (§5)", async () => {
     expect(await contar("empresas")).toBe(5);
-    // 9 de banco + 4 auxiliares (facturas por cobrar y proyectos aprobados,
-    // CLP y USD cada una).
-    expect(await contar("cuentas")).toBe(13);
+    // 9 de banco + 4 auxiliares (facturas por cobrar y proyectos aprobados, CLP y
+    // USD cada una) + la de control con CLA Perú, que no entra a ninguna vista.
+    expect(await contar("cuentas")).toBe(14);
     expect(await contar("grupos")).toBe(16);
     // 284 del catálogo original + 9 que aparecieron en los movimientos reales,
     // menos las 3 que 0012 devuelve a su lugar como subcategorías.

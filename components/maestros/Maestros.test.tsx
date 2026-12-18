@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { ProveedorTesoreria } from "@/components/estado/ProveedorTesoreria";
 import { Maestros } from "@/components/maestros/Maestros";
-import { Cuentas } from "@/components/chrome/Cuentas";
+import { Registro } from "@/components/movimientos/Registro";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/maestros" }));
 
@@ -45,13 +45,17 @@ describe("Maestros", () => {
     expect((campo as HTMLInputElement).value).toBe("73021634");
   });
 
-  it("renombrar una empresa se ve en la barra lateral", () => {
+  it("renombrar una empresa se ve en las otras vistas", () => {
     // La prueba de que empresas salió del bundle: si las vistas siguieran leyendo la
     // constante, el nombre viejo se quedaría ahí.
+    //
+    // Contra el registro y no contra la barra lateral: la barra lista cuentas, y el
+    // nombre de la empresa no aparece ahí. Donde sí se lee es al elegir empresa o
+    // cuenta en una fila.
     render(
       <ProveedorTesoreria registroInicial={null}>
         <Maestros />
-        <Cuentas />
+        <Registro />
       </ProveedorTesoreria>
     );
     fireEvent.change(screen.getByLabelText("Nombre de CLA ADAPTACIÓN"), {

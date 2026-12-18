@@ -619,8 +619,10 @@ describe("distribucionOperativa", () => {
     // 2025 y marzo de 2026, y los dos aterrizan en su mes.
     const d = distribucionOperativa(
       [
-        mov({ id: "1", estado: "conciliado", fecha: "2025-11-20", monto: -500 }),
-        mov({ id: "2", estado: "conciliado", fecha: "2026-03-10", monto: -300 }),
+        // Con `gasto` y no con `mov`: la categoría vive en la línea, y un
+        // movimiento sin líneas no tiene ninguna, así que no entraba al reparto.
+        gasto("1", "2025-11-20", "sueldos", -500),
+        gasto("2", "2026-03-10", "sueldos", -300),
       ],
       { desde: "2025-10-01", hasta: "2026-09-30" },
       operativa,
@@ -634,8 +636,8 @@ describe("distribucionOperativa", () => {
   it("el reajuste sube cada mes sin aplanar la forma", () => {
     const d = distribucionOperativa(
       [
-        mov({ id: "1", estado: "conciliado", fecha: "2026-01-10", monto: -1000 }),
-        mov({ id: "2", estado: "conciliado", fecha: "2026-02-10", monto: -3000 }),
+        gasto("1", "2026-01-10", "sueldos", -1000),
+        gasto("2", "2026-02-10", "sueldos", -3000),
       ],
       { desde: "2026-01-01", hasta: "2026-12-31" },
       operativa,

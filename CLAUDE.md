@@ -793,17 +793,15 @@ build: `next build` corre el mismo `tsc` sobre todo lo que incluye `tsconfig.jso
 incluye los `.test.tsx`. Un error de tipos en un test —no en la app— deja el despliegue en
 rojo igual.
 
-En esta máquina no hay `node` en el PATH, pero VSCode trae el suyo y sirve para correr
-cualquier cosa que sea JavaScript puro:
+Esta máquina no tiene Homebrew. Node 22 LTS está instalado desde la distribución oficial
+en `~/.local/node`, con `node`, `npm` y `npx` enlazados en `~/.local/bin` y esa carpeta
+agregada al PATH en `~/.zshrc`. Para actualizarlo se baja el tarball de nodejs.org, se
+verifica el SHA256 contra `SHASUMS256.txt` y se reemplaza la carpeta.
 
-```sh
-ELECTRON_RUN_AS_NODE=1 "/Applications/Visual Studio Code.app/Contents/MacOS/Code" \
-  node_modules/typescript/bin/tsc --noEmit
-```
-
-`tsc` corre así. `vitest` y `next build` **no**: cargan binarios nativos (rollup, SWC) y
-Electron rechaza los que no llevan su firma. Para esos dos sigue haciendo falta un Node de
-verdad instalado.
+Antes de cada push: `npm run verificar` (typecheck + tests + build). Durante años esto no
+se podía correr acá y la suite se fue poniendo roja sin que nadie lo viera — 23 tests, casi
+todos conteos escritos a mano que el catálogo y los datos de ejemplo dejaron atrás. Una
+suite roja no avisa de nada: hay que dejarla verde apenas se rompe.
 
 ---
 

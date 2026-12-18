@@ -9,7 +9,7 @@ import {
   expandir,
   sumaLineas,
 } from "@/lib/dominio";
-import { CUENTAS, GRUPOS, CATEGORIAS, SUBCATEGORIAS } from "@/lib/catalogo";
+import { CUENTAS, EMPRESAS, GRUPOS, CATEGORIAS, SUBCATEGORIAS } from "@/lib/catalogo";
 import { MOVIMIENTOS_EJEMPLO, TC_USD } from "@/lib/datos-ejemplo";
 import { HOY } from "@/lib/fechas";
 import type { Movimiento } from "@/lib/tipos";
@@ -244,12 +244,14 @@ describe("cuentaPrincipalDe", () => {
 });
 
 describe("integridad del catálogo (§5)", () => {
-  it("tiene los 16 grupos, 290 categorías y 3 subcategorías reales", () => {
+  it("tiene los 16 grupos, 290 categorías y 6 subcategorías reales", () => {
     // 284 importadas de Quicken (§5) + 9 que aparecieron al leer los movimientos
     // reales: 7 clientes nuevos y 2 que en Quicken eran tercer nivel.
     expect(GRUPOS).toHaveLength(16);
     expect(CATEGORIAS).toHaveLength(290);
-    expect(SUBCATEGORIAS).toHaveLength(3);
+    // Las 3 ramas que Quicken tenía en tres niveles, más los 3 cargos con que
+    // Sueldos se lleva por persona.
+    expect(SUBCATEGORIAS).toHaveLength(6);
   });
 
   it("no tiene ids repetidos", () => {
@@ -316,16 +318,35 @@ describe("datos de ejemplo", () => {
     expect(inconsistentes.map((m) => `${m.id} ${m.contraparte}`)).toEqual([]);
   });
 
-  it("la empresa del movimiento es la de su cuenta bancaria", () => {
-    // Solo en las cuentas del banco. Las de cobranza cuelgan de CLA ADAPTACIÓN por
-    // tener que colgar de alguna, pero la cartera es de las cuatro empresas y cada
-    // movimiento lleva la suya — es lo que decide a qué cuenta entra al cobrarse.
+  // Esto antes pedía que en una cuenta del banco la empresa del movimiento fuera
+  // siempre la de la cuenta, y era falso: una empresa le paga el gasto a otra y en
+  // el histórico real hay unas treinta filas así (§2) — la patente de SANTA MARÍA
+  // y las contribuciones de CLA CONSULTING, todas desde la cuenta de CLA
+  // ADAPTACIÓN. El invariante escondía el caso en vez de protegerlo: mientras se
+  // dio por cierto, el filtro de empresas borraba esas filas de la cartola y el
+  // saldo del encabezado dejaba de cuadrar con la columna.
+  const ajenas = (() => {
     const porId = new Map(CUENTAS.map((c) => [c.id, c]));
-    const inconsistentes = conCuenta.filter((m) => {
+    return conCuenta.filter((m) => {
       const cuenta = porId.get(m.cuenta_id!);
       return cuenta?.tipo === "banco" && cuenta.empresa_id !== m.empresa_id;
     });
-    expect(inconsistentes.map((m) => `${m.id} ${m.contraparte}`)).toEqual([]);
+  })();
+
+  it("una cuenta del banco puede pagar el gasto de otra empresa", () => {
+    // Tiene que haber al menos una en los datos de ejemplo: es lo que ejercita la
+    // marca ámbar y el filtro que las deja pasar. Si alguien las saca, la regresión
+    // vuelve sin que nada se ponga rojo.
+    expect(ajenas.length).toBeGreaterThan(0);
+  });
+
+  it("y cuando pasa, la empresa imputada es una de verdad", () => {
+    // Que la excepción exista no la vuelve tierra de nadie. Un empresa_id en blanco
+    // o con un typo se vería igual que uno a propósito, y el movimiento quedaría sin
+    // dueño en el presupuesto.
+    const ids = new Set(EMPRESAS.map((e) => e.id));
+    const sinDuenio = ajenas.filter((m) => m.empresa_id === null || !ids.has(m.empresa_id));
+    expect(sinDuenio.map((m) => `${m.id} ${m.contraparte}`)).toEqual([]);
   });
 
   it("es determinista", () => {
@@ -333,10 +354,12 @@ describe("datos de ejemplo", () => {
     // así que estos totales tienen que ser siempre los mismos. Si este test se cae
     // sin que nadie haya tocado los datos a propósito, algo dejó de ser determinista
     // y los tests de las vistas van a empezar a parpadear.
-    expect(MOVIMIENTOS_EJEMPLO).toHaveLength(211);
+    expect(MOVIMIENTOS_EJEMPLO).toHaveLength(215);
     const conciliados = MOVIMIENTOS_EJEMPLO.filter((m) => m.estado === "conciliado");
-    expect(conciliados).toHaveLength(154);
-    expect(conciliados.reduce((a, m) => a + m.monto, 0)).toBe(183140369);
+    expect(conciliados).toHaveLength(158);
+    // Aproximado y no exacto: hay montos en dólares con decimales, y comparar
+    // flotantes con igualdad estricta rompe por un resto que a nadie le importa.
+    expect(conciliados.reduce((a, m) => a + m.monto, 0)).toBeCloseTo(182534621.84, 2);
   });
 
   it("nada conciliado queda en el futuro (§4.1)", () => {

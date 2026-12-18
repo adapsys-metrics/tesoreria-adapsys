@@ -654,6 +654,11 @@ describe("Menú de botón derecho", () => {
 
   it("duplicar agrega una fila y abre su detalle", () => {
     montar(<Registro />);
+    // Con la lista completa y no con "solo pendiente y futuro": la copia nace con
+    // el estado que le toca por su fecha y su cuenta (`estadoInicialDe`), así que
+    // copiar algo pasado del banco da una conciliada, que ese filtro esconde. La
+    // copia existe igual —el detalle se abre—, pero no se vería acá.
+    fireEvent.click(screen.getByLabelText("Solo pendiente y futuro"));
     const antes = filas().length;
     fireEvent.contextMenu(filas()[0]!);
     fireEvent.click(within(screen.getByRole("menu")).getByText("Duplicar movimiento"));

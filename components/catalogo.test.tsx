@@ -414,7 +414,10 @@ describe("Categorías que se llevan por cargos", () => {
     buscar("Analista de Datos");
     const campo = screen.getByLabelText("Quién ocupa Analista de Datos");
     fireEvent.change(campo, { target: { value: "  Patricia Alarcón  " } });
-    fireEvent.blur(campo, { target: { value: "  Patricia Alarcón  " } });
+    // El blur va sin `target`: el campo ya tiene el valor del change, y volver a
+    // escribirlo a mano desincroniza el rastreador de React, que entonces no
+    // refresca el campo con lo recortado aunque el estado sí lo esté.
+    fireEvent.blur(campo);
     expect((campo as HTMLInputElement).value).toBe("Patricia Alarcón");
   });
 
