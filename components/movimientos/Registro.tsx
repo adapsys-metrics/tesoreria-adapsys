@@ -89,6 +89,23 @@ export function Registro() {
   const enCuentaDeBanco = (m: { cuenta_id: string | null }) =>
     cuentasBanco.some((c) => c.id === m.cuenta_id);
 
+  /**
+   * La empresa a la que se imputa el gasto cuando no es la dueña de la cuenta.
+   *
+   * Pasa poco y es real: de la cuenta de CLA ADAPTACIÓN salen la patente comercial
+   * del inmueble de Santa María y las contribuciones de los roles de CLA
+   * CONSULTING. En la cartola la columna muestra la cuenta —la cuenta manda (§2)—
+   * así que ese dato quedaba guardado y sin aparecer en ninguna parte. Invisible y
+   * actuando, que es la peor combinación: filtraba la fila y nada explicaba por qué.
+   */
+  const empresaImputada = (m: Movimiento) => {
+    if (m.empresa_id === null) return null;
+    const cuenta = cuentasBanco.find((c) => c.id === m.cuenta_id);
+    return cuenta && cuenta.empresa_id !== m.empresa_id
+      ? catalogo.empresaDe(m.empresa_id)
+      : null;
+  };
+
   // El movimiento que está esperando confirmación para cambiarse de cuenta.
   const [porMover, setPorMover] = useState<{ m: Movimiento; cuenta_id: string } | null>(null);
   const [busqueda, setBusqueda] = useState("");
@@ -429,6 +446,7 @@ export function Registro() {
                 const vencido = estaVencido(m, HOY);
                 const esSplit = m.lineas.length > 1;
                 const valor = enCLP(m, tc);
+                const imputada = empresaImputada(m);
 
                 return (
                   <Fragment key={m.id}>
@@ -498,18 +516,28 @@ export function Registro() {
                           fuera de la cartera. */}
                       <td className={tabla.td}>
                         {enCuentaDeBanco(m) ? (
-                          <select
-                            value={m.cuenta_id ?? ""}
-                            aria-label="Cuenta"
-                            onChange={(e) => setPorMover({ m, cuenta_id: e.target.value })}
-                            className={css.selectEmpresa}
-                          >
-                            {cuentasBanco.map((c) => (
-                              <option key={c.id} value={c.id}>
-                                {catalogo.empresaDe(c.empresa_id).nombre} · {c.moneda}
-                              </option>
-                            ))}
-                          </select>
+                          <>
+                            <select
+                              value={m.cuenta_id ?? ""}
+                              aria-label="Cuenta"
+                              onChange={(e) => setPorMover({ m, cuenta_id: e.target.value })}
+                              className={css.selectEmpresa}
+                            >
+                              {cuentasBanco.map((c) => (
+                                <option key={c.id} value={c.id}>
+                                  {catalogo.empresaDe(c.empresa_id).nombre} · {c.moneda}
+                                </option>
+                              ))}
+                            </select>
+                            {imputada !== null && (
+                              <span
+                                className={css.imputada}
+                                title={`Gasto de ${imputada.nombre}, pagado desde esta cuenta`}
+                              >
+                                {imputada.corto}
+                              </span>
+                            )}
+                          </>
                         ) : (
                           <select
                             value={m.empresa_id ?? ""}

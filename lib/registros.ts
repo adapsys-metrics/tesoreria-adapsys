@@ -44,6 +44,45 @@ export const esDeControl = (m: Movimiento, cuentas: Cuenta[]): boolean =>
   cuentas.find((c) => c.id === m.cuenta_id)?.tipo === "control";
 
 /**
+ * ¿Entra este movimiento en la selección de empresas del filtro global?
+ *
+ * Entra si está seleccionada la empresa que lo **paga** o la empresa a la que se
+ * **imputa**, que no son siempre la misma. La patente comercial del inmueble de
+ * Santa María sale de la cuenta de CLA ADAPTACIÓN y queda imputada a SANTA MARÍA,
+ * del grupo Relacionadas, que no entra en la selección de siempre.
+ *
+ * Mirando solo el `empresa_id`, esas filas desaparecían de una lista que las
+ * mostraba como de CLA ADAPTACIÓN —en una cuenta del banco la columna muestra la
+ * cuenta, porque la cuenta manda (§2)—, o sea que el filtro escondía por un dato
+ * que la pantalla no enseñaba en ninguna parte. Y el saldo de la cuenta sale de
+ * todos sus movimientos, escondidos incluidos: la cartola mostraba dos saldos
+ * distintos para la misma cuenta, separados por exactamente lo que faltaba, y
+ * dejaba de cuadrar contra el banco, que es lo único para lo que sirve.
+ *
+ * Entrando por cualquiera de las dos, ninguna fila de una cuenta visible
+ * desaparece, y el gasto se sigue viendo en Relacionadas, que es donde se mira de
+ * quién es.
+ *
+ * Dos casos que no son obvios:
+ *
+ * - En las cuentas **auxiliares** la empresa es un dato del movimiento y la cuenta
+ *   no dice nada (§2): son de las cuatro empresas a la vez, así que no aportan la
+ *   suya.
+ * - Lo que **no tiene empresa** pasa siempre: no pertenece a una sociedad,
+ *   pertenece al consolidado. Son las proyecciones que todavía no saben por dónde
+ *   se van a gestionar, y una de ellas es un compromiso de 100 millones.
+ */
+export function enSeleccionDeEmpresas(
+  m: Movimiento,
+  cuentas: Cuenta[],
+  seleccionadas: string[]
+): boolean {
+  const cuenta = m.cuenta_id === null ? undefined : cuentas.find((c) => c.id === m.cuenta_id);
+  if (cuenta && cuenta.tipo !== "cxc" && seleccionadas.includes(cuenta.empresa_id)) return true;
+  return m.empresa_id === null || seleccionadas.includes(m.empresa_id);
+}
+
+/**
  * ¿La clave abre un registro de una sola cuenta donde lo anotado ya ocurrió?
  *
  * Son el banco y los de control, y cambia tres cosas: tiene sentido mostrar el

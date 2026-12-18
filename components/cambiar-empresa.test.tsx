@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { montarEn, prepararEntorno } from "@/components/pruebas/entorno";
+import { montar, montarEn, prepararEntorno } from "@/components/pruebas/entorno";
 import { ProveedorTesoreria } from "@/components/estado/ProveedorTesoreria";
 import { Registro } from "@/components/movimientos/Registro";
 import { Cuentas } from "@/components/chrome/Cuentas";
@@ -98,5 +98,62 @@ describe("En una cuenta del banco", () => {
     fireEvent.change(screen.getAllByLabelText("Cuenta")[0]!, { target: { value: "b1" } });
     const cuadro = screen.getByRole("dialog", { name: "Confirmar cambio de cuenta" });
     expect(cuadro.textContent).toMatch(/ya está conciliado/);
+  });
+});
+
+describe("El gasto de una relacionada pagado desde nuestra cuenta", () => {
+  // La patente comercial del inmueble de Santa María sale de la cuenta de CLA
+  // ADAPTACIÓN. Santa María es del grupo Relacionadas y no entra en la selección
+  // de siempre, así que la fila desaparecía de la cartola mientras el saldo del
+  // encabezado —que sale de todos los movimientos de la cuenta— seguía contándola.
+
+  const patente = () =>
+    Array.from(filas()).find((f) => f.textContent?.includes("Patente comercial (Cuota 2)"));
+
+  it("aparece en la cartola de la cuenta que la pagó", () => {
+    montarEn("cuenta:a1", <Registro />);
+    expect(patente()).toBeDefined();
+  });
+
+  it("y el saldo de la última fila es el saldo del encabezado", () => {
+    // Es el síntoma que se vio: dos números para la misma cuenta en la misma
+    // pantalla, separados por exactamente lo escondido.
+    montarEn("cuenta:a1", <Registro />);
+    const cabecera = screen.getByText("Saldo de hoy").nextElementSibling!.textContent!;
+    // La cartola de un banco va del más reciente al más antiguo, así que el saldo
+    // de hoy es el de la primera fila. El encabezado lleva el signo de moneda.
+    expect(filas()[0]!.textContent).toContain(cabecera.replace("$", ""));
+  });
+
+  it("dice de quién es el gasto, que si no queda invisible", () => {
+    // En una cuenta del banco la columna muestra la cuenta, porque la cuenta manda
+    // (§2). La empresa imputada estaba guardada, filtraba la fila y no se veía en
+    // ninguna parte.
+    montarEn("cuenta:a1", <Registro />);
+    const marca = within(patente()!).getByTitle(/pagado desde esta cuenta/);
+    expect(marca.textContent).toBe("SM");
+    expect(marca.getAttribute("title")).toMatch(/SANTA MARÍA/);
+  });
+
+  it("la columna sigue mostrando la cuenta que paga", () => {
+    montarEn("cuenta:a1", <Registro />);
+    const select = within(patente()!).getByLabelText("Cuenta") as HTMLSelectElement;
+    expect(select.value).toBe("a1");
+  });
+
+  it("y también está en la lista completa", () => {
+    // Sin registro abierto la lista arranca en "solo pendiente y futuro", que
+    // esconde el histórico ya conciliado. Se apaga para ver el registro entero.
+    montar(<Registro />);
+    fireEvent.click(screen.getByLabelText("Solo pendiente y futuro"));
+    expect(patente()).toBeDefined();
+  });
+
+  it("un movimiento sin empresa ajena no lleva la marca", () => {
+    // La marca tiene que significar algo: si saliera en todas las filas, no
+    // señalaría ninguna.
+    montarEn("cuenta:a1", <Registro />);
+    const otra = Array.from(filas()).find((f) => !f.textContent?.includes("Patente comercial"))!;
+    expect(within(otra).queryByTitle(/pagado desde esta cuenta/)).toBeNull();
   });
 });

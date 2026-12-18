@@ -121,6 +121,30 @@ que nadie lo pida:
   ADAPTACIÓN solo porque en Quicken todo tiene que vivir en un registro. Ahí la empresa es un
   dato del movimiento y cambiarla **no lo mueve de cuenta**.
 
+### Una cuenta puede pagar el gasto de otra empresa
+
+Pasa poco y es deliberado: de la cuenta de CLA ADAPTACIÓN salen la patente comercial del
+inmueble de Santa María (3 filas) y las contribuciones de los roles de CLA CONSULTING (18),
+y en total hay unas treinta filas así entre las cuentas del banco del histórico de Quicken.
+La fila queda con **dos empresas**: la que paga, que es la de la cuenta, y la que se imputa,
+que viene del campo Action.
+
+De ahí dos reglas:
+
+- **El filtro global de empresas deja pasar el movimiento si está seleccionada cualquiera de
+  las dos** (`enSeleccionDeEmpresas`). Mirando solo la imputada, las tres patentes de Santa
+  María —del grupo Relacionadas, fuera de la selección de siempre— desaparecían de la cartola
+  de CLA ADAPTACIÓN mientras el saldo del encabezado, que sale de todos los movimientos de la
+  cuenta, las seguía contando: 1.848.313 de diferencia entre dos números de la misma pantalla,
+  y la cartola sin cuadrar contra el banco. Entrando por las dos, ninguna fila de una cuenta
+  visible desaparece y el gasto se sigue viendo en "Relacionadas".
+- **La empresa imputada se muestra**, con una marca ámbar al lado de la cuenta. En una cuenta
+  del banco la columna muestra la cuenta —la cuenta manda—, así que ese dato estaba guardado,
+  filtraba filas y no aparecía en ninguna parte.
+
+El **presupuesto** no sigue esta regla: va por la empresa imputada y nada más, porque Santa
+María no comparte el presupuesto consolidado (§4.6). El gasto es suyo aunque lo pague otra.
+
 ---
 
 ## 3. Modelo de datos

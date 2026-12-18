@@ -217,6 +217,27 @@ const HISTORICO: Movimiento[] = (() => {
       )
     );
   }
+
+  // El gasto de una relacionada pagado desde la cuenta de otra. Pasa poco y es
+  // real: la patente comercial del inmueble de Santa María sale de la cuenta de
+  // CLA ADAPTACIÓN, y en Quicken la fila queda marcada "SANTA MARÍA".
+  //
+  // Está en el ejemplo porque es el caso que descuadró la cartola. Santa María es
+  // del grupo Relacionadas y no entra en la selección de siempre, así que la fila
+  // desaparecía de la lista mientras el saldo del encabezado —que sale de todos
+  // los movimientos de la cuenta— seguía contándola.
+  out.push(
+    crear(
+      fecha(ANIO, 7, 4),
+      "sm",
+      "Patente comercial",
+      "Patente comercial (Cuota 2)",
+      "patente-comercial",
+      -606834,
+      { cuenta_id: "a1", estado: "conciliado" }
+    )
+  );
+
   return out;
 })();
 

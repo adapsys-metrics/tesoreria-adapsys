@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   claveDeCuenta,
+  enSeleccionDeEmpresas,
   perteneceAlRegistro,
   saldoDeCuenta,
   totalDeRegistro,
@@ -123,5 +124,62 @@ describe("totalDeRegistro", () => {
     ];
     expect(totalDeRegistro("proy:egresos-clp", movs, CUENTAS)).toBe(-455000);
     expect(totalDeRegistro(claveDeCuenta("x1"), movs, CUENTAS)).toBe(71449791);
+  });
+});
+
+describe("el filtro global de empresas", () => {
+  // El caso que lo trajo: tres patentes comerciales del inmueble de Santa María
+  // que se pagan desde la cuenta de CLA ADAPTACIÓN. En Quicken la fila queda
+  // marcada "SANTA MARÍA" —del grupo Relacionadas, fuera de la selección de
+  // siempre— y acá desaparecían de la cartola mientras el saldo del encabezado
+  // las seguía contando: 1.848.313 de diferencia entre dos números de la misma
+  // pantalla.
+  const ADAPSYS = ["adap", "cons", "clting", "ctria"];
+  const patente = mov({ empresa_id: "sm", cuenta_id: "a1", monto: -606834 });
+
+  it("lo normal pasa por su empresa", () => {
+    expect(enSeleccionDeEmpresas(mov({}), CUENTAS, ADAPSYS)).toBe(true);
+    expect(enSeleccionDeEmpresas(mov({}), CUENTAS, ["cons"])).toBe(false);
+  });
+
+  it("el gasto de una relacionada entra con la empresa que lo paga", () => {
+    // La plata salió de CLA ADAPTACIÓN, así que su cartola tiene que mostrarlo o
+    // deja de cuadrar contra el banco, que es lo único para lo que sirve.
+    expect(enSeleccionDeEmpresas(patente, CUENTAS, ADAPSYS)).toBe(true);
+  });
+
+  it("y también con la empresa a la que se imputa", () => {
+    // Sin esto, mirar "Relacionadas" perdería el gasto: no está en ninguna cuenta
+    // de Santa María, y es justo lo que se quiere ver ahí.
+    expect(enSeleccionDeEmpresas(patente, CUENTAS, ["sm"])).toBe(true);
+  });
+
+  it("pero no con una tercera, que no es ninguna de las dos", () => {
+    expect(enSeleccionDeEmpresas(patente, CUENTAS, ["cons"])).toBe(false);
+  });
+
+  it("en la cartera la cuenta no aporta su empresa", () => {
+    // x1 cuelga de CLA ADAPTACIÓN, pero una factura de CLA CONSULTORES que está
+    // ahí es de CLA CONSULTORES (§2). Si la cuenta aportara la suya, filtrar por
+    // "adap" mostraría la cartera entera de las cuatro.
+    const factura = mov({ empresa_id: "cons", cuenta_id: "x1", monto: 71449791 });
+    expect(enSeleccionDeEmpresas(factura, CUENTAS, ["adap"])).toBe(false);
+    expect(enSeleccionDeEmpresas(factura, CUENTAS, ["cons"])).toBe(true);
+  });
+
+  it("lo que no tiene empresa pasa siempre", () => {
+    // La provisión que todavía no sabe por dónde se va a pagar: filtrarla la haría
+    // desaparecer de todas las vistas, y una de ellas son 100 millones.
+    const provision = mov({ empresa_id: null, cuenta_id: null });
+    expect(enSeleccionDeEmpresas(provision, CUENTAS, ["cons"])).toBe(true);
+    expect(enSeleccionDeEmpresas(provision, CUENTAS, [])).toBe(true);
+  });
+
+  it("uno en una cuenta que no existe se juzga por su empresa", () => {
+    // No debería pasar. Si pasa, es mejor que se vea por algún lado a que
+    // desaparezca sin dejar rastro.
+    const huerfano = mov({ empresa_id: "cons", cuenta_id: "zz" });
+    expect(enSeleccionDeEmpresas(huerfano, CUENTAS, ["cons"])).toBe(true);
+    expect(enSeleccionDeEmpresas(huerfano, CUENTAS, ["adap"])).toBe(false);
   });
 });

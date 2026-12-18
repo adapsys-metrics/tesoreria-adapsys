@@ -874,3 +874,18 @@
   line-height: 1.45;
   color: var(--muted);
 }
+
+/* La empresa a la que se imputa el gasto, cuando no es la dueña de la cuenta.
+   Ámbar y no rojo: no está mal, es una excepción que conviene ver. */
+.imputada {
+  font-family: var(--font-sans);
+  font-size: 9.5px;
+  letter-spacing: 0.03em;
+  margin-left: 5px;
+  padding: 1px 4px;
+  border-radius: 2px;
+  background: var(--amber-soft);
+  color: var(--amber);
+  white-space: nowrap;
+  cursor: help;
+}

@@ -61,7 +61,12 @@ import {
   lineaDeImpuesto,
   redondearEn,
 } from "@/lib/dominio";
-import { perteneceAlRegistro, saldoDeCuenta, esDeControl } from "@/lib/registros";
+import {
+  perteneceAlRegistro,
+  saldoDeCuenta,
+  esDeControl,
+  enSeleccionDeEmpresas,
+} from "@/lib/registros";
 import { HOY } from "@/lib/fechas";
 import { pasoDe } from "@/lib/cobranza";
 import { pct } from "@/lib/formato";
@@ -1033,13 +1038,6 @@ export function ProveedorTesoreria({
       saldo: saldoDeCuenta(c, movimientos),
     }));
 
-    // Lo que no tiene empresa pasa siempre el filtro: no pertenece a una sociedad,
-    // pertenece al consolidado. Son las proyecciones que todavía no saben por dónde
-    // se van a gestionar — filtrarlas por empresa las haría desaparecer de todas
-    // las vistas, y una de ellas es un compromiso de 100 millones.
-    const enSeleccion = <T extends { empresa_id: string | null }>(xs: T[]) =>
-      xs.filter((x) => x.empresa_id === null || empresasSeleccionadas.includes(x.empresa_id));
-
     // Los registros de control quedan fuera de todo (§2): no son plata nuestra en
     // ninguna parte, son la cuenta de lo que el otro país va generando. El neteo
     // semestral sí llega al banco y ya está anotado en la cuenta dólar, así que
@@ -1051,12 +1049,16 @@ export function ProveedorTesoreria({
     // El registro abierto se aplica sobre los movimientos, no sobre las cuentas: la
     // barra lateral tiene que seguir mostrándolas todas para poder cambiarse. Y es
     // la única forma de ver un registro de control: abriéndolo.
-    const movimientosFiltrados = enSeleccion(movimientos).filter((m) =>
-      registroSeleccionado
-        ? perteneceAlRegistro(m, registroSeleccionado, cuentas)
-        : !esDeControl(m, cuentas)
+    const movimientosFiltrados = movimientos.filter(
+      (m) =>
+        enSeleccionDeEmpresas(m, cuentas, empresasSeleccionadas) &&
+        (registroSeleccionado
+          ? perteneceAlRegistro(m, registroSeleccionado, cuentas)
+          : !esDeControl(m, cuentas))
     );
-    const cuentasFiltradas = enSeleccion(cuentas);
+    // Las cuentas se filtran por la suya y nada más: una cuenta es de una sola
+    // empresa. El "o la que paga" es de los movimientos (enSeleccionDeEmpresas).
+    const cuentasFiltradas = cuentas.filter((c) => empresasSeleccionadas.includes(c.empresa_id));
     const bancos = cuentasFiltradas.filter((c) => c.tipo === "banco");
     const cxc = cuentasFiltradas.filter((c) => c.tipo === "cxc");
     const suma = (xs: CuentaConSaldo[]) => xs.reduce((s, c) => s + c.saldo, 0);
